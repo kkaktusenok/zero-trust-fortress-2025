@@ -1,3 +1,6 @@
+# TAILSCALE_IP comes from services/.env, which install.sh creates.
+# Everything listens on the Tailscale address only: ports published by Docker
+# bypass ufw, so binding to all interfaces would expose them to the internet.
 services:
   traefik:
     image: traefik:v3.1
@@ -8,6 +11,8 @@ services:
       - "--providers.docker=true"
       - "--providers.docker.exposedbydefault=false"
       - "--log.level=INFO"
+    ports:
+      - "${TAILSCALE_IP:?run install.sh first}:80:80"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
@@ -18,7 +23,8 @@ services:
     container_name: homepage
     restart: unless-stopped
     environment:
-      - HOMEPAGE_ALLOWED_HOSTS=*
+      - HOMEPAGE_ALLOWED_HOSTS=${TAILSCALE_IP}
+      - HOMEPAGE_VAR_HOST_IP=${TAILSCALE_IP}
     volumes:
       - ./homepage/config:/app/config
     labels:
@@ -37,7 +43,7 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     environment:
-      - GLANCES_OPT=--webserver
+      - GLANCES_OPT=--webserver --bind ${TAILSCALE_IP}
 
 networks:
   fortress:
