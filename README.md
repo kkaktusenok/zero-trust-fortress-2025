@@ -1,64 +1,52 @@
-# 🛡️ Zero-Trust Fortress 2025
-**Zero open ports · WireGuard + 2FA only · One command deploy**
+# Zero-Trust Fortress: private homelab behind Tailscale
 
-One command turns your VPS/Ubuntu into an impenetrable fortress:
+A setup script and Docker Compose stack for a server whose dashboard and SSH are reachable only from your own Tailscale network.
+
+## What it does
+
+- **Tailscale** (WireGuard-based VPN) is the only way in.
+- **ufw** denies all other incoming connections, including public SSH.
+- **Traefik** routes requests to the containers and listens on the Tailscale address only. Ports published by Docker bypass ufw, so the address binding matters.
+- **Homepage** shows the dashboard, and **Glances** provides CPU, memory, disk and network metrics.
+
+## Requirements
+
+- A clean Ubuntu 22.04 or 24.04 server with sudo
+- A Tailscale account, with Tailscale running on your own computer
+
+## Install
+
 ```bash
-curl -sSL https://raw.githubusercontent.com/kkaktusenok/zero-trust-fortress-2025/main/install.sh | bash
+git clone https://github.com/kkaktusenok/zero-trust-fortress-2025.git
+cd zero-trust-fortress-2025
+./install.sh
 ```
 
-### What This Project Does
-*   **Zero open ports** to the internet (even SSH is closed externally)
-    
-*   **Access only via WireGuard VPN + 2FA** (Authelia with TOTP/YubiKey)
-    
-*   **Protected self-hosted services** (Open WebUI, Homepage, Vaultwarden, Jellyfin, etc.) behind Authelia
-    
-*   **CrowdSec intrusion prevention** + Watchtower auto-updates + encrypted backups
-    
-*   **Telegram alerts** for logins, bans, and issues
-    
-### Project Status
-| Day | Task | Status |
-| --- | --- | --- |
-| 1 | Repo setup + basic install.sh | ✅ Done |
-| 2 | WireGuard + full port lockdown | ✅ Done |
-| 3 | Traefik + Tailscale/Cloudflare Tunnel | ⏳ |
-| 4 | Authelia 2FA + service protection | ⏳ |
-| 5 | CrowdSec + finalization + demo | ⏳ |
-### **Goal:** Fully ready by December 17, 2025 — portfolio-ready for Upwork.
-### Demo (coming soon)
-*   ss -tuln → empty (no listening ports!)
-    
-*   Brute-force attempt → instant ban + Telegram alert
-    
-*   Login flow: WireGuard → Authelia 2FA → secure dashboard
-    
-### Prerequisites
-*   Ubuntu 22.04/24.04 or Debian 12
-    
-*   Root/sudo access
-    
-*   Clean server (recommended)
-    
-### Quick Start
-1.  Run the installer (will guide you step by step)
-    
-2.  Connect via generated WireGuard client (QR code provided)
-    
-3.  Access protected services through the internal dashboard
-    
-### Security Notes
-*   Never commit real keys or secrets (handled by .gitignore)
-    
-*   All sensitive data is generated during installation
-    
-*   Designed for production-grade security
-    
-### Contributing
-Contributions welcome! Feel free to open issues or PRs.
+> **Warning:** the script closes public SSH. Keep the current session open until `ssh user@<tailscale-ip>` works from your computer, and make sure your provider offers a recovery console.
 
-### License
-MIT License — free to use, modify, and deploy commercially.
+The script prints the dashboard address when it finishes.
 
-* * *
-_Built for homelabs, small businesses, and security-conscious developers. Turn any server into a fortress in minutes._
+## Check it
+
+From a machine outside your tailnet, no TCP port should answer:
+
+```bash
+nmap -Pn <public-ip>
+```
+
+## Limitations
+
+- The dashboard has no login of its own: anyone in your tailnet can open it.
+- Traefik and Glances can read the Docker socket, so treat the containers as trusted.
+- Traffic is plain HTTP inside the encrypted Tailscale tunnel.
+
+## Roadmap
+
+- [ ] Authelia with two-factor login
+- [ ] CrowdSec intrusion prevention
+- [ ] Telegram alerts
+- [ ] Encrypted backups
+
+## License
+
+MIT
